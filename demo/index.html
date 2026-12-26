@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e13">
+  <meta name="description" content="Explorez trois extraits de football dans ONZE, avec suivi des joueurs, tableau tactique et ralentis. Démonstration sur données précalculées.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:">
+  <title>ONZE · Studio d’analyse football · Démo</title>
+  <link rel="icon" href="onze.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="recordings.js"></script>
+  <script defer src="match.js"></script>
+  <script defer src="graphics.js"></script>
+  <script defer src="ui.js"></script>
+  <script defer src="exports.js"></script>
+  <script defer src="study.js"></script>
+  <script defer src="panels.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+<noscript>Activez JavaScript pour explorer les analyses enregistrées dans ONZE.</noscript>
+<div class="shell">
+  <nav class="rail" aria-label="Navigation principale">
+    <img class="mark" src="onze.svg" alt="ONZE" width="42" height="42">
+    <button id="nav-studio" class="railbtn on" aria-current="page"><i>desktop_windows</i>Studio</button>
+    <button id="nav-sources" class="railbtn" data-panel="sources"><i>video_library</i>Sources</button>
+    <button id="nav-squad" class="railbtn" data-panel="squad"><i>groups</i>Effectif</button>
+    <button id="nav-tactics" class="railbtn" data-panel="tactics"><i>sports_soccer</i>Tactique</button>
+    <button id="nav-reports" class="railbtn" data-panel="reports"><i>description</i>Rapports</button>
+    <button id="nav-model" class="railbtn" data-panel="model"><i>memory</i>Modèle</button>
+    <div class="privacy">
+      <i>lock_outline</i>Local
+      <button id="device" data-panel="device" class="railbtn" title="Appareil de calcul du studio original"><i>developer_board</i>Démo</button>
+    </div>
+  </nav>
+  <main class="workspace">
+    <header class="top">
+      <h1 class="brand"><span>ONZE</span><small>FOOTBALL AI</small></h1>
+      <select id="library" aria-label="Bibliothèque des analyses"></select>
+      <span id="mode" class="status">Démo · Précalculé</span>
+      <span class="meta" id="resolution">960 × 540</span>
+      <div class="bar-buttons">
+        <button id="shots" class="outline" data-panel="study" aria-label="Étude des tirs" title="Étude des tirs"><i>gps_fixed</i><span>Étude des tirs</span></button>
+        <button id="export" class="outline" data-panel="reports" aria-label="Exporter" title="Exporter"><i>file_download</i><span>Exporter</span></button>
+        <button id="import" class="outline" data-panel="sources" aria-label="Importer" title="Importer"><i>add</i><span>Importer</span></button>
+        <button id="simulate" class="primary"><i>sensors</i><span>Simulation Live</span></button>
+      </div>
+    </header>
+    <section class="workspace-grid" aria-label="Studio d’analyse">
+      <div class="stackcol">
+        <section class="surface player" id="player" aria-label="Lecteur vidéo">
+          <div class="stage">
+            <video id="video" muted playsinline preload="metadata" poster="media/plan-large.jpg" aria-label="Extrait du match universitaire, sans son"></video>
+            <div id="overlay" class="tracking" aria-hidden="true"></div>
+            <span id="source-chip" class="source-chip" hidden>Simulation Live · Précalculé</span>
+            <span id="pause-label" class="stage-label" role="status" hidden></span>
+          </div>
+          <div class="transport">
+            <div class="timeline">
+              <div class="markers" id="markers"></div>
+              <input type="range" id="seek" step="0.01" min="0" value="0" max="16" aria-label="Position dans l’extrait">
+            </div>
+            <div class="row controls">
+              <button class="play" id="play" aria-label="Lecture" title="Lecture / pause · Espace"><i>play_arrow</i></button>
+              <button id="back" aria-label="Reculer de cinq secondes" title="Reculer de 5 s · Gauche"><i>replay_5</i></button>
+              <button id="next" aria-label="Avancer de cinq secondes" title="Avancer de 5 s · Droite"><i>forward_5</i></button>
+              <span class="readout"><span id="now">00:00</span> <span class="muted" id="duration">/ 00:16</span></span>
+              <select id="speed" aria-label="Vitesse de lecture">
+                <option value="0.25">0,25×</option><option value="0.5">0,5×</option>
+                <option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option>
+              </select>
+              <button id="ruler" class="outline" hidden><i>straighten</i>Ligne</button>
+              <button id="review" class="outline" title="Ralentir les dix dernières secondes">VAR 10 s</button>
+              <button id="fullscreen" aria-label="Plein écran" title="Plein écran"><i>fullscreen</i></button>
+            </div>
+          </div>
+        </section>
+        <div class="surface session" id="session-result" role="status" hidden></div>
+        <section class="surface pad" aria-labelledby="layers-heading">
+          <div class="row">
+            <i class="mint">layers</i><h2 id="layers-heading">Calques d’analyse</h2>
+            <span class="status" id="layer-count">7 / 11</span>
+            <button id="reset" class="subtle push"><i>restart_alt</i>Réinitialiser</button>
+          </div>
+          <div id="layers" class="layer-grid"></div>
+        </section>
+        <section class="surface kpis" aria-label="Indicateurs du replay">
+          <div title="Joueurs et gardiens détectés"><span>À l’image</span><b id="people"></b></div>
+          <div title="Part des relevés avec ballon observé, hors projections"><span>Ballon</span><b id="ball-status"></b></div>
+          <div title="Relevés précalculés par seconde sur cet extrait"><span>Analyse</span><b id="fps"></b></div>
+          <div title="Cadence de la vidéo à la vitesse choisie"><span>Lecture</span><b id="input-fps"></b></div>
+          <div title="Latence médiane de la session originale"><span>Latence</span><b id="latency"></b></div>
+          <div title="Images écartées pendant la session originale"><span>Écartées</span><b id="dropped"></b></div>
+        </section>
+        <button id="details" class="outline" data-panel="stats"><i>bar_chart</i>Statistiques détaillées</button>
+      </div>
+      <aside class="surface inspector" id="inspector" aria-label="Inspecteur">
+        <div class="tabs" role="tablist" aria-label="Inspecteur de l’analyse">
+          <button role="tab" id="tab-tactics" aria-controls="tactics" aria-selected="true">Tactique</button>
+          <button role="tab" id="tab-team" aria-controls="team" aria-selected="false">Effectif</button>
+          <button role="tab" id="tab-quality" aria-controls="quality" aria-selected="false">Qualité</button>
+        </div>
+        <section role="tabpanel" aria-labelledby="tab-tactics" class="stackcol pad" id="tactics">
+          <div class="row">
+            <h2>Minimap tactique</h2>
+            <button id="calibrate" class="subtle push" data-panel="geometry"><i>center_focus_weak</i>Calibration</button>
+          </div>
+          <div class="duo">
+            <select id="filter-team" aria-label="Filtrer par équipe"></select>
+            <select id="filter-player" aria-label="Filtrer par joueur"></select>
+          </div>
+          <div id="pitch" class="pitch" role="img" aria-label="Positions sur le terrain"></div>
+          <div id="legend" class="legend"></div>
+          <div class="cal" id="calibration"></div>
+          <div>
+            <div class="row">
+              <h2>Structure collective</h2>
+              <button id="expand-pitch" class="subtle push" aria-label="Ouvrir le tableau tactique" data-panel="tactics"><i>open_in_full</i></button>
+            </div>
+            <div id="shape"></div>
+          </div>
+          <p id="focus" class="note"></p>
+          <div>
+            <div class="row"><i class="mint">north_east</i><h2>Tirs détectés</h2><span id="shot-count" class="status push"></span></div>
+            <div id="signals" class="row wrap"></div>
+            <p id="chance" class="note"></p>
+          </div>
+        </section>
+        <section role="tabpanel" aria-labelledby="tab-team" class="stackcol pad" id="team" hidden>
+          <div class="row">
+            <h2>Équipes et joueurs</h2>
+            <button id="all-players" class="subtle push" data-panel="squad"><i>open_in_new</i>Voir tout</button>
+          </div>
+          <div class="team-edit">
+            <label>Équipe A<input id="home" maxlength="45"></label>
+            <label>Maillot<input id="kit1" type="color"></label>
+            <label>Équipe B<input id="away" maxlength="45"></label>
+            <label>Maillot<input id="kit2" type="color"></label>
+          </div>
+          <button id="save-teams" class="outline"><i>check</i>Enregistrer les équipes</button>
+          <hr>
+          <label>Piste à associer<select id="track"></select></label>
+          <p class="note" id="link-state"></p>
+          <div class="team-edit">
+            <label>Nom du joueur<input id="name" maxlength="45" autocomplete="off"></label>
+            <label>Maillot<input id="number" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          </div>
+          <div class="row wrap">
+            <button id="assign" class="primary"><i>check</i>Enregistrer</button>
+            <button id="unlink" class="outline"><i>link_off</i>Dissocier</button>
+          </div>
+          <p class="note">Les noms et numéros restent dans cet onglet et suivent seulement les segments continus. Rechargez la page pour les effacer.</p>
+          <div id="identity"></div>
+        </section>
+        <section role="tabpanel" aria-labelledby="tab-quality" class="stackcol pad" id="quality" hidden>
+          <div class="row"><i class="mint">analytics</i><h2>Qualité de l’analyse</h2></div>
+          <p class="note">Mesures enregistrées lors de l’analyse originale. Aucun modèle ne tourne dans cette démo.</p>
+          <div id="quality-facts"></div>
+          <p class="note">G indique un gardien, G? une attribution incertaine et A un arbitre. Les cercles en pointillés indiquent une position projetée du ballon.</p>
+          <button id="quality-details" class="outline" data-panel="model"><i>memory</i>Modèle et performances</button>
+        </section>
+      </aside>
+    </section>
+    <footer class="foot">
+      <span><b>ONZE</b> / Studio d’analyse football · Abdelaziz Lahder</span>
+      <span>Démo sur données précalculées · <a href="https://atomscott.github.io/SoccerTrack-v2/" target="_blank" rel="noopener">SoccerTrack v2</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <button class="text-btn" data-panel="credits">Crédits</button></span>
+    </footer>
+  </main>
+</div>
+<dialog id="panel" aria-labelledby="sheet-title">
+  <div class="sheet-head row"><h2 id="sheet-title"></h2><button id="close" class="outline push" aria-label="Fermer"><i>close</i></button></div>
+  <div id="sheet-body" class="sheet-body stackcol"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

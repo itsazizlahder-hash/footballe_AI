@@ -1,0 +1,6 @@
+*
+!vercel.json
+!demo/
+!demo/**
+demo/**/.*
+demo/**/*.map
