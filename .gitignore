@@ -60,6 +60,11 @@ tensorboard/
 *.mpeg
 *.mpg
 *.m2ts
+# Approved, silent SoccerTrack excerpts only. Keep other recordings private.
+!/demo/media/plan-large.mp4
+!/demo/media/surface.mp4
+!/demo/media/relance.mp4
+/.vercel/
 /demo_video/*.srt
 /demo_video/*.ass
 
