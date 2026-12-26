@@ -12,7 +12,7 @@ PASS means directly verified. FAIL means a check ran and failed. MISSING identif
 
 | Check | Status | Evidence |
 |---|---|---|
-| Archive integrity and review | PASS | Read the 14 files and checked the CRC of every entry in Downloads/pack-claude-features.zip. Two additional entries are folders. |
+| Archive integrity and review | PASS | Read the 14 files in the supplied feature archive and checked the CRC of every entry. Two additional entries are folders. |
 | Local working tree and upstream | PASS | Git 2.45.2.windows.1. git ls-remote origin HEAD and the separate clean original/ checkout resolved to e4799632cdf271cf57f4eb0c4d872cf1b7ab0f17. [Upstream](https://github.com/abdullahtarek/football_analysis). |
 | Project read, create, edit | PASS | Created, appended and read outputs/preflight/probe.txt. Created application files and reports. |
 | PowerShell, Python, process management | PASS | Ran Python 3.12.4 scripts. Launched a hidden Python sleep process, stopped it by its own PID and verified exit. Ran FFmpeg as a subprocess. |
@@ -51,7 +51,7 @@ PASS means directly verified. FAIL means a check ran and failed. MISSING identif
 
 ## How the instructions fit together
 
-The archive contains START-HERE-CLAUDE.txt, START-HERE.txt, prompt-fonctions-projet-agent.md, prompt-phase-0-1.md, prompt-ai-builder-11vs11.md, prompt-builder-noms-fleche-live.md, README-11vs11.md, addendum-ai-builder.md, four Python modules, a JSON report and a synthetic minimap PNG. The image and JSON demonstrate synthetic positions and a futsal clip. They do not validate 11 vs 11 calibration.
+The archive contains two start-here text files, project prompts, a README, an addendum, four Python modules, a JSON report and a synthetic minimap PNG. The image and JSON demonstrate synthetic positions and a futsal clip. They do not validate 11 vs 11 calibration.
 
 * The initial audit describes absent weights, missing clips, a different machine's execution restriction and a repo/ directory. The current machine has working assets and original/. The old main.py still loads all frames, relies on cached stubs and hardcoded timing and geometry. The active CLI uses app/ instead.
 * The broad feature prompt mentions a finished dashboard. The local tree contains no such application. The saved TV CSV and stats supersede the earlier README row of 138 IDs. Prior 42-banner and zero-false-alert results refer to another clip, absent here.
@@ -66,4 +66,3 @@ The archive contains START-HERE-CLAUDE.txt, START-HERE.txt, prompt-fonctions-pro
 3. **Names, calibration and shots.** Manual names.json linked to reliable IDs, live show_names toggle, hide uncertain names. Fixed-camera 4+ correspondences, automatic TV pitch lines/keypoints and smoothed per-second homography with confidence and error on held-out landmarks. Only show metric 105×68 minimap, distances, speed and heatmaps when validated. Otherwise label image coordinates in French. Detect acceleration toward goal with goalkeeper and defender context. Green, red and yellow arrows require reliable ball and calibration. Probability must be validated and below 100%. Measure recall and arrow accuracy on manually labelled shots.
 4. **Analytics and reporting.** Pluggable optional ball model, short occlusion prediction, longest loss and coverage. Approximate possession only with validated teams, stable IDs and sufficient ball coverage. Add shape, centroid, compactness, occupied zones, action centre, playing time, heatmaps, per-player clips and a French HTML/PDF coach report with warnings. Test a real two-minute demo and interrupted hour-long match, progress, ETA, memory and resume. Add a ten-second slow-motion VAR aid with calibrated line, explicitly unofficial.
 5. **Live and UI last.** Fixed camera or phone with a small model, 5–10 detections/s, 0.5–2 s measured delay. Then broadcast with 2–5 s delay, replay rejection and calibration. Measure actual FPS. Finish the French local interface after backend acceptance, including upload, optional YouTube segment or stream, camera selection, kit confirmation, calibration, names, progress, dashboard, maps, video and downloads. Keep robot camera control and Darija advice as unconfirmed legacy suggestions.
-
