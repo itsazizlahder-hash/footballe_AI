@@ -1,15 +1,25 @@
-# Python environments and caches
+# Python environments, builds and tool caches
 .venv/
+.venv-*/
 venv/
 env/
 ENV/
 __pycache__/
 *.py[cod]
-*.pyo
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+.tox/
+.nox/
+*.egg-info/
+/build/
+/dist/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+cache/
 
 # Local credentials and keys
 .env
@@ -24,28 +34,23 @@ secrets.*
 *.p12
 *.pfx
 
-# Local datasets, training outputs, and generated artifacts
+# Local datasets, match files and training runs
 /datasets/
 /data/
+/input_videos/*
+!/input_videos/put_input_video_here.txt
 original/
 outputs/
 runs/
 wandb/
 mlruns/
 tensorboard/
-.cache/
-cache/
-logs/
-*.log
-*.tmp
-*.temp
-*.part
-*.bak
-*.swp
-*~
-.DS_Store
 
-# Footage and generated video
+# Legacy output folders. The jersey crop is the color assignment example.
+/output_videos/*
+!/output_videos/cropped_image.jpg
+
+# Source footage, rendered clips and generated subtitles
 *.mp4
 *.m4v
 *.mov
@@ -54,11 +59,34 @@ logs/
 *.webm
 *.mpeg
 *.mpg
+*.m2ts
+/demo_video/*.srt
+/demo_video/*.ass
 
-# Large model weights/exports; use Git LFS explicitly if they must be versioned
+# Local weights, checkpoints and inference engines. Keep model configuration.
 *.pt
+*.pth
 *.onnx
+*.onnx.data
+*.ckpt
+*.safetensors
+*.engine
+*.tflite
+*.torchscript
+*.weights
+*.pkl
+/models/*.bin
+/models/*_openvino_model/
 
-# Keep placeholder files that document where local assets belong
-!/input_videos/put_input_video_here.txt
-!/models/put_models_here.txt
+# Logs, temporary files and editor backups
+logs/
+*.log
+*.tmp
+*.temp
+*.part
+*.crdownload
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db

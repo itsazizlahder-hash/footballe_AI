@@ -164,6 +164,46 @@ def test_api_roster_origin_and_artifacts(tmp_path,monkeypatch):
     assert c.put(target,json=dict(color1='red; display:none')).status_code==422
     assert c.post('/api/model',files={"file":("bad.zip",b"broken")}).status_code in (200,422)
 
+def test_public_basic_authentication(monkeypatch):
+    monkeypatch.setattr(studio,"PUBLIC_USER","onze")
+    monkeypatch.setattr(studio,"PUBLIC_PASSWORD","secret")
+    import base64
+    valid=base64.b64encode(b"onze:secret").decode()
+    wrong=base64.b64encode(b"onze:incorrect").decode()
+    assert studio.authenticated("Basic "+valid)
+    assert not studio.authenticated("Basic "+wrong)
+    assert not studio.authenticated("Bearer "+valid)
+    assert not studio.authenticated("Basic invalid")
+
+def test_public_login_session_protects_api_video_and_websocket(tmp_path,monkeypatch):
+    monkeypatch.setattr(studio,"OUT",tmp_path)
+    monkeypatch.setattr(studio,"PUBLIC_HOST","onze.trycloudflare.com")
+    monkeypatch.setattr(studio,"PUBLIC_USER","onze")
+    monkeypatch.setattr(studio,"PUBLIC_PASSWORD","secret")
+    folder=tmp_path/"abcdef123456"
+    folder.mkdir()
+    (folder/"source.mp4").write_bytes(b"video")
+    client=TestClient(studio.api,base_url="https://testserver")
+    response=client.get("/",follow_redirects=False)
+    assert response.status_code==303 and response.headers["location"]=="/login"
+    assert "name=\"password\"" in client.get("/login").text
+    bad=client.post("/login",data={"username":"onze","password":"wrong"},
+                    headers={"origin":"https://testserver"},follow_redirects=False)
+    assert bad.status_code==401 and "Identifiants invalides" in bad.text
+    login=client.post("/login",data={"username":"onze","password":"secret"},
+                      headers={"origin":"https://testserver"},follow_redirects=False)
+    assert login.status_code==303 and "HttpOnly" in login.headers["set-cookie"]
+    assert client.get("/api/health").status_code==200
+    assert client.get("/api/library").status_code==200
+    assert client.get("/api/model").status_code==200
+    media=client.get("/api/match/abcdef123456/media")
+    assert media.status_code==200 and media.content==b"video"
+    cookie=login.cookies.get(studio.SESSION_COOKIE)
+    with client.websocket_connect("/live",headers={"origin":"https://testserver",
+                                                   "cookie":f"{studio.SESSION_COOKIE}={cookie}"}):
+        pass
+    client.cookies.clear()
+    assert client.get("/api/health").status_code==401
 
 def test_report_escapes_private_roster():
     s=dict(active_s=0,main=0,calibrated=0,players={},players_per_main_frame={"average":None},

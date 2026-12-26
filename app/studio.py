@@ -1,10 +1,16 @@
 """Local Football AI studio. Start with python -m app.studio."""
 import asyncio
+import base64
+import binascii
+import hashlib
+import hmac
 import json
 import os
+from http.cookies import CookieError,SimpleCookie
 from pathlib import Path
 from typing import Literal
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -14,7 +20,7 @@ from urllib.parse import urlparse
 
 import cv2
 from fastapi import FastAPI,HTTPException,Request,UploadFile,WebSocket
-from fastapi.responses import FileResponse,HTMLResponse
+from fastapi.responses import FileResponse,HTMLResponse,PlainTextResponse,RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel,Field
 
@@ -35,8 +41,83 @@ if not OUT.is_relative_to((ROOT/"outputs").resolve()):
 OUT.mkdir(parents=True,exist_ok=True)
 DEMOS={"clean":("Plan large","sample/sample_30s.mp4"),"tv":("Résumé TV","sample/tv_botola_0-30.mp4")}
 DEMO_MEDIA=ROOT/"sample/demo_10min.mp4"
+PUBLIC_HOST=os.environ.get("ONZE_PUBLIC_HOST","").strip().lower()
+PUBLIC_USER=os.environ.get("ONZE_PUBLIC_USER","")
+PUBLIC_PASSWORD=os.environ.get("ONZE_PUBLIC_PASSWORD","")
+if PUBLIC_HOST and not re.fullmatch(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}",PUBLIC_HOST):
+    raise ValueError("ONZE_PUBLIC_HOST must be a hostname without a scheme or port")
+if PUBLIC_HOST and (not PUBLIC_USER or not PUBLIC_PASSWORD):
+    raise ValueError("ONZE_PUBLIC_USER and ONZE_PUBLIC_PASSWORD are required for public access")
+SESSION_COOKIE="onze_session"
+SESSION_MAX_AGE=43200
 api=FastAPI(title="Onze • Football AI",docs_url=None,redoc_url=None)
-api.add_middleware(TrustedHostMiddleware,allowed_hosts=["127.0.0.1","localhost","testserver"])
+api.add_middleware(TrustedHostMiddleware,allowed_hosts=["127.0.0.1","localhost","testserver"]+([PUBLIC_HOST] if PUBLIC_HOST else []))
+
+def credentials_match(username,password):
+    return (secrets.compare_digest(username.encode("utf-8"),PUBLIC_USER.encode("utf-8"))
+            & secrets.compare_digest(password.encode("utf-8"),PUBLIC_PASSWORD.encode("utf-8")))
+
+def session_signature(expires):
+    message=f"{PUBLIC_USER}:{expires}".encode("utf-8")
+    return hmac.new(PUBLIC_PASSWORD.encode("utf-8"),message,hashlib.sha256).hexdigest()
+
+def session_token():
+    expires=str(int(time.time())+SESSION_MAX_AGE)
+    return expires+"."+session_signature(expires)
+
+def session_authenticated(value):
+    cookies=SimpleCookie()
+    try:
+        cookies.load(value)
+    except CookieError:
+        return False
+    cookie=cookies.get(SESSION_COOKIE)
+    if not cookie:
+        return False
+    expires,separator,signature=cookie.value.partition(".")
+    if not separator or not expires.isdigit() or int(expires)<=int(time.time()):
+        return False
+    return secrets.compare_digest(signature,session_signature(expires))
+
+def authenticated(value,cookie=""):
+    scheme,separator,encoded=value.partition(" ")
+    if separator and scheme.lower()=="basic":
+        try:
+            username,password=base64.b64decode(encoded,validate=True).decode("utf-8").split(":",1)
+        except (binascii.Error,UnicodeDecodeError,ValueError):
+            pass
+        else:
+            if credentials_match(username,password):
+                return True
+    return session_authenticated(cookie)
+
+class PublicAuthMiddleware:
+    def __init__(self,app):
+        self.app=app
+
+    async def __call__(self,scope,receive,send):
+        if PUBLIC_HOST and scope["type"] in ("http","websocket"):
+            headers=dict(scope["headers"])
+            authorization=headers.get(b"authorization",b"").decode("latin1")
+            cookie=headers.get(b"cookie",b"").decode("latin1")
+            if not authenticated(authorization,cookie):
+                if scope["type"]=="http":
+                    if scope.get("path")=="/login" and scope.get("method") in ("GET","POST"):
+                        await self.app(scope,receive,send)
+                        return
+                    if scope.get("path")=="/" and scope.get("method")=="GET":
+                        response=RedirectResponse("/login",status_code=303,headers={"Cache-Control":"no-store"})
+                        await response(scope,receive,send)
+                        return
+                    response=PlainTextResponse("Authentification requise",status_code=401,
+                                               headers={"WWW-Authenticate":'Basic realm="ONZE Studio"'})
+                    await response(scope,receive,send)
+                else:
+                    await send({"type":"websocket.close","code":1008})
+                return
+        await self.app(scope,receive,send)
+
+api.add_middleware(PublicAuthMiddleware)
 running={}
 gpu=device.Monitor()
 lock=asyncio.Lock()
@@ -51,6 +132,45 @@ async def local(request:Request,call_next):
     if request.method!="GET" and not allowed(request):
         return HTMLResponse("Origine interdite",status_code=403)
     return await call_next(request)
+
+def login_page(error=False):
+    message='<p class="error">Identifiants invalides.</p>' if error else ""
+    page=f"""<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connexion · ONZE Studio</title>
+<style>
+body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#141a21;color:#eef4f3;
+font:16px system-ui,sans-serif}}main{{box-sizing:border-box;width:min(380px,calc(100% - 32px));padding:30px;
+background:#202831;border:1px solid #39444e;border-radius:14px}}h1{{margin:0 0 8px;font-size:24px}}
+p{{color:#b6c2c9}}label{{display:block;margin-top:18px}}input{{box-sizing:border-box;width:100%;margin-top:7px;
+padding:12px;border:1px solid #52616c;border-radius:7px;background:#141a21;color:inherit;font:inherit}}
+button{{width:100%;margin-top:24px;padding:12px;border:0;border-radius:7px;background:#1bd59c;
+color:#141a21;font:700 16px system-ui;cursor:pointer}}.error{{color:#ff929d}}
+</style><main><h1>ONZE Studio</h1><p>Connectez-vous pour continuer.</p>{message}
+<form method="post" action="/login"><label for="username">Identifiant</label>
+<input id="username" name="username" autocomplete="username" required>
+<label for="password">Mot de passe</label><input id="password" name="password" type="password"
+autocomplete="current-password" required><button type="submit">Se connecter</button></form></main></html>"""
+    return HTMLResponse(page,status_code=401 if error else 200,headers={"Cache-Control":"no-store"})
+
+@api.get("/login")
+def login():
+    if not PUBLIC_HOST:
+        return RedirectResponse("/",status_code=303)
+    return login_page()
+
+@api.post("/login")
+async def login_submit(request:Request):
+    if not PUBLIC_HOST:
+        raise HTTPException(404)
+    form=await request.form()
+    username,password=form.get("username"),form.get("password")
+    if not isinstance(username,str) or not isinstance(password,str) or not credentials_match(username,password):
+        return login_page(error=True)
+    response=RedirectResponse("/",status_code=303,headers={"Cache-Control":"no-store"})
+    response.set_cookie(SESSION_COOKIE,session_token(),max_age=SESSION_MAX_AGE,path="/",secure=True,
+                        httponly=True,samesite="strict")
+    return response
 
 
 def read(p,default=None):
